@@ -1408,7 +1408,7 @@ const App = {
   exportSingleSaleReportPDF(saleId) {
     const sale = Store.getSale(saleId);
     if (sale && window.ExportService) {
-      ExportService.exportSingleSalePDF(sale, Store.state.partners);
+      ExportService.exportSingleSalePDF(sale, Store.state.partners, Store.state.partnerLoans);
     }
   },
 

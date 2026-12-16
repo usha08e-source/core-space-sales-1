@@ -98,9 +98,27 @@ const ExportService = {
     XLSX.writeFile(wb, `تقرير_مبيعات_${new Date().toISOString().split('T')[0]}.xlsx`);
   },
 
-  exportSingleSalePDF(sale, partners = []) {
+  exportSingleSalePDF(sale, partners = [], loans = []) {
     const printArea = document.getElementById('printableArea');
     if (!printArea || !sale) return;
+
+    const saleLoans = (loans || []).filter(
+      (l) => l.note && sale.property && l.note.includes(sale.property)
+    );
+    const loansHtml = saleLoans.length > 0 ? `
+      <div style="background:#FAF4F0;border:1px solid #C8553D;border-right:4px solid #C8553D;border-radius:10px;padding:12px;margin-bottom:16px;">
+        <h4 style="margin:0 0 8px 0;font-size:13px;font-weight:900;color:#C8553D;">🤝 السلف الناتجة عن تسليم كاش هذه العملية:</h4>
+        <div style="space-y:4px;font-size:12px;">
+          ${saleLoans.map((ln) => {
+            const b = partners.find((p) => p.id === ln.borrower_id);
+            const lendersTxt = (ln.lender_shares || []).map((ls) => {
+              const lp = partners.find((p) => p.id === ls.partnerId);
+              return `${lp?.name || ls.partnerName}: <strong>${Calc.formatEGP(ls.amount)}</strong>`;
+            }).join(' • ');
+            return `<div style="padding:4px 0;">• <strong>سلفة ${b?.name || ln.borrower_id}:</strong> <strong style="color:#C8553D;">${Calc.formatEGP(ln.amount)}</strong> (من ${lendersTxt})</div>`;
+          }).join('')}
+        </div>
+      </div>` : '';
 
     const statusText =
       sale.status === 'fully_collected'
@@ -198,6 +216,8 @@ const ExportService = {
           </thead>
           <tbody>${shareRows}</tbody>
         </table>
+
+        ${loansHtml}
 
         ${sale.notes ? `
           <div style="background:#FAF4F0;border-right:4px solid #C8553D;padding:12px;border-radius:8px;font-size:12px;margin-bottom:16px;">
