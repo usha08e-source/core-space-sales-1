@@ -99,6 +99,32 @@ const SupabaseService = {
     }
   },
 
+  async pushAllLocalToCloud() {
+    if (!this.client || !Store.state.syncStatus.isOnline) return false;
+    try {
+      await this.savePartners(Store.state.partners || []);
+      for (const s of Store.state.sales || []) {
+        await this.upsertSale(s);
+      }
+      for (const st of Store.state.settlements || []) {
+        await this.upsertSettlement(st);
+      }
+      for (const f of Store.state.companyFunds || []) {
+        await this.upsertCompanyFund(f);
+      }
+      for (const e of Store.state.dailyExpenses || []) {
+        await this.upsertDailyExpense(e);
+      }
+      for (const l of Store.state.partnerLoans || []) {
+        await this.upsertPartnerLoan(l);
+      }
+      return true;
+    } catch (err) {
+      console.error('pushAllLocalToCloud error:', err);
+      return false;
+    }
+  },
+
   async syncAll() {
     if (!this.client || !Store.state.syncStatus.isOnline) return;
 
@@ -125,32 +151,37 @@ const SupabaseService = {
         .order('sale_date', { ascending: false });
 
       if (!salesErr && salesData) {
-        Store.state.sales = salesData.map((s) => ({
-          id: s.id,
-          sale_date: s.sale_date,
-          property: s.property,
-          seller_name: s.seller_name || '',
-          buyer_name: s.buyer_name || '',
-          sale_value: Number(s.sale_value) || 0,
-          total_commission: Number(s.total_commission) || 0,
-          total_collected: Number(s.total_collected) || 0,
-          remaining_commission: Number(s.remaining_commission) || 0,
-          expense_ads: Number(s.expense_ads) || 0,
-          expense_transport: Number(s.expense_transport) || 0,
-          expense_other: Number(s.expense_other) || 0,
-          total_expenses: Number(s.total_expenses) || 0,
-          net_profit: Number(s.net_profit) || 0,
-          status: s.status,
-          notes: s.notes || '',
-          is_approved: s.is_approved,
-          shares: (s[TABLES.SHARES] || []).map((sh) => ({
-            partnerId: sh.partner_id,
-            percentage: Number(sh.percentage) || 0,
-            partnerShare: Number(sh.partner_share) || 0,
-            collectedShare: Number(sh.collected_share) || 0,
-            pendingShare: Number(sh.pending_share) || 0
-          }))
-        }));
+        if (salesData.length === 0 && (Store.state.sales || []).length > 0) {
+          // Cloud is empty while browser has data entered offline -> push local data up to cloud!
+          await this.pushAllLocalToCloud();
+        } else {
+          Store.state.sales = salesData.map((s) => ({
+            id: s.id,
+            sale_date: s.sale_date,
+            property: s.property,
+            seller_name: s.seller_name || '',
+            buyer_name: s.buyer_name || '',
+            sale_value: Number(s.sale_value) || 0,
+            total_commission: Number(s.total_commission) || 0,
+            total_collected: Number(s.total_collected) || 0,
+            remaining_commission: Number(s.remaining_commission) || 0,
+            expense_ads: Number(s.expense_ads) || 0,
+            expense_transport: Number(s.expense_transport) || 0,
+            expense_other: Number(s.expense_other) || 0,
+            total_expenses: Number(s.total_expenses) || 0,
+            net_profit: Number(s.net_profit) || 0,
+            status: s.status,
+            notes: s.notes || '',
+            is_approved: s.is_approved,
+            shares: (s[TABLES.SHARES] || []).map((sh) => ({
+              partnerId: sh.partner_id,
+              percentage: Number(sh.percentage) || 0,
+              partnerShare: Number(sh.partner_share) || 0,
+              collectedShare: Number(sh.collected_share) || 0,
+              pendingShare: Number(sh.pending_share) || 0
+            }))
+          }));
+        }
       }
 
       // 3. Settlements
@@ -160,13 +191,17 @@ const SupabaseService = {
         .order('settlement_date', { ascending: false });
 
       if (settlementsData) {
-        Store.state.settlements = settlementsData.map((st) => ({
-          id: st.id,
-          partner_id: st.partner_id,
-          settlement_date: st.settlement_date,
-          amount: Number(st.amount) || 0,
-          note: st.note
-        }));
+        if (settlementsData.length === 0 && (Store.state.settlements || []).length > 0) {
+          for (const st of Store.state.settlements) await this.upsertSettlement(st);
+        } else {
+          Store.state.settlements = settlementsData.map((st) => ({
+            id: st.id,
+            partner_id: st.partner_id,
+            settlement_date: st.settlement_date,
+            amount: Number(st.amount) || 0,
+            note: st.note
+          }));
+        }
       }
 
       // 4. Company Funds
@@ -175,12 +210,16 @@ const SupabaseService = {
         .select('*')
         .order('fund_date', { ascending: false });
       if (fundsData) {
-        Store.state.companyFunds = fundsData.map((f) => ({
-          id: f.id,
-          fund_date: f.fund_date,
-          amount: Number(f.amount) || 0,
-          note: f.note || ''
-        }));
+        if (fundsData.length === 0 && (Store.state.companyFunds || []).length > 0) {
+          for (const f of Store.state.companyFunds) await this.upsertCompanyFund(f);
+        } else {
+          Store.state.companyFunds = fundsData.map((f) => ({
+            id: f.id,
+            fund_date: f.fund_date,
+            amount: Number(f.amount) || 0,
+            note: f.note || ''
+          }));
+        }
       }
 
       // 5. Daily Expenses
@@ -189,14 +228,18 @@ const SupabaseService = {
         .select('*')
         .order('expense_date', { ascending: false });
       if (dailyExpData) {
-        Store.state.dailyExpenses = dailyExpData.map((e) => ({
-          id: e.id,
-          expense_date: e.expense_date,
-          category: e.category || 'other',
-          title: e.title || '',
-          amount: Number(e.amount) || 0,
-          note: e.note || ''
-        }));
+        if (dailyExpData.length === 0 && (Store.state.dailyExpenses || []).length > 0) {
+          for (const e of Store.state.dailyExpenses) await this.upsertDailyExpense(e);
+        } else {
+          Store.state.dailyExpenses = dailyExpData.map((e) => ({
+            id: e.id,
+            expense_date: e.expense_date,
+            category: e.category || 'other',
+            title: e.title || '',
+            amount: Number(e.amount) || 0,
+            note: e.note || ''
+          }));
+        }
       }
 
       // 6. Partner Loans
@@ -205,14 +248,18 @@ const SupabaseService = {
         .select('*')
         .order('loan_date', { ascending: false });
       if (loansData) {
-        Store.state.partnerLoans = loansData.map((l) => ({
-          id: l.id,
-          loan_date: l.loan_date,
-          borrower_id: l.borrower_id,
-          amount: Number(l.amount) || 0,
-          lender_shares: l.lender_shares || [],
-          note: l.note || ''
-        }));
+        if (loansData.length === 0 && (Store.state.partnerLoans || []).length > 0) {
+          for (const l of Store.state.partnerLoans) await this.upsertPartnerLoan(l);
+        } else {
+          Store.state.partnerLoans = loansData.map((l) => ({
+            id: l.id,
+            loan_date: l.loan_date,
+            borrower_id: l.borrower_id,
+            amount: Number(l.amount) || 0,
+            lender_shares: l.lender_shares || [],
+            note: l.note || ''
+          }));
+        }
       }
 
       Store.saveToLocalStorage();

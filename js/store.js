@@ -639,6 +639,11 @@ const Store = {
       partners: this.state.partners,
       sales: this.state.sales,
       settlements: this.state.settlements,
+      companyFunds: this.state.companyFunds,
+      dailyExpenses: this.state.dailyExpenses,
+      partnerLoans: this.state.partnerLoans,
+      subscriptionsPresets: this.state.subscriptionsPresets,
+      appUsers: this.state.appUsers,
       settings: this.state.settings
     };
     return JSON.stringify(backupData, null, 2);
@@ -653,6 +658,11 @@ const Store = {
       this.state.partners = data.partners;
       this.state.sales = data.sales;
       this.state.settlements = data.settlements || [];
+      this.state.companyFunds = data.companyFunds || [];
+      this.state.dailyExpenses = data.dailyExpenses || [];
+      this.state.partnerLoans = data.partnerLoans || [];
+      if (data.subscriptionsPresets) this.state.subscriptionsPresets = data.subscriptionsPresets;
+      if (data.appUsers) this.state.appUsers = data.appUsers;
       if (data.settings) {
         this.state.settings = { ...this.state.settings, ...data.settings };
       }
