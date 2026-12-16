@@ -28,30 +28,30 @@
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body class="font-cairo">
-  <header class="sticky top-0 z-40 bg-white/90 dark:bg-[#241715]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 shrink-0">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] flex items-center justify-center text-white font-black text-base shadow-lg shadow-[#C8553D]/25 shrink-0">CS</div>
+  <header class="sticky top-0 z-40 w-full bg-white/90 dark:bg-[#241715]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] flex items-center justify-center text-white font-black text-sm shadow-md shadow-[#C8553D]/25 shrink-0">CS</div>
         <div class="whitespace-nowrap">
-          <h1 class="text-base sm:text-lg font-black text-[#C8553D] leading-tight tracking-tight">CORE SPACE SALES</h1>
-          <p class="text-[10px] text-stone-500 font-semibold leading-none mt-0.5 hidden sm:block">عمولات العقارات ورصيد الشركة</p>
+          <h1 class="text-sm xl:text-base font-black text-[#C8553D] leading-tight tracking-tight">CORE SPACE SALES</h1>
+          <p class="text-[10px] text-stone-500 font-semibold leading-none mt-0.5 hidden 2xl:block">عمولات العقارات ورصيد الشركة</p>
         </div>
       </div>
-      <nav class="hidden lg:flex items-center gap-1 bg-stone-100 dark:bg-[#1D1210] p-1.5 rounded-2xl border border-stone-200/80 dark:border-stone-800 whitespace-nowrap">
-        <button data-view-target="company" class="nav-active px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>🏦</span> رصيد الشركة</button>
-        <button data-view-target="dashboard" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>📊</span> لوحة التحكم</button>
-        <button data-view-target="add-sale" class="role-admin-only nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>➕</span> إضافة عملية</button>
-        <button data-view-target="sales-list" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>📑</span> سجل العمليات</button>
-        <button data-view-target="statement" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>💼</span> كشف الحساب</button>
-        <button data-view-target="loans" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>🤝</span> سلف الشركاء</button>
-        <button data-view-target="settings" class="role-admin-only nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>⚙️</span> الإعدادات</button>
+      <nav class="hidden lg:flex items-center gap-1 bg-stone-100 dark:bg-[#1D1210] p-1 rounded-2xl border border-stone-200/80 dark:border-stone-800 whitespace-nowrap min-w-0 overflow-x-auto">
+        <button data-view-target="company" class="nav-active px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>🏦</span> رصيد الشركة</button>
+        <button data-view-target="dashboard" class="nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>📊</span> لوحة التحكم</button>
+        <button data-view-target="add-sale" class="role-admin-only nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>➕</span> إضافة عملية</button>
+        <button data-view-target="sales-list" class="nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>📑</span> سجل العمليات</button>
+        <button data-view-target="statement" class="nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>💼</span> كشف الحساب</button>
+        <button data-view-target="loans" class="nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>🤝</span> سلف الشركاء</button>
+        <button data-view-target="settings" class="role-admin-only nav-inactive px-2.5 xl:px-3 py-1.5 rounded-xl font-bold text-[11px] xl:text-xs flex items-center gap-1 shrink-0"><span>⚙️</span> الإعدادات</button>
       </nav>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="btnInstallPWA" onclick="App.installPWA()" class="hidden text-xs px-2.5 py-1.5 rounded-xl font-bold bg-[#3EC1C9] text-white shadow-sm hover:opacity-90 whitespace-nowrap">📲 تثبيت</button>
-        <button id="headerSyncPill" onclick="App.manualSyncNow()" class="hidden sm:flex text-xs px-2.5 py-1 rounded-full font-bold items-center gap-1.5 bg-amber-500/10 text-amber-600 border border-amber-500/20 cursor-pointer whitespace-nowrap" title="اضغط للمزامنة الآن"><span class="w-2 h-2 rounded-full bg-amber-500"></span> وضع محلي</button>
-        <button id="btnUserSwitcher" class="flex items-center gap-1.5 p-1.5 pr-2.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs whitespace-nowrap" title="الحساب الحالي"><div id="headerActivePartner" class="flex items-center gap-1.5"></div></button>
-        <button id="btnThemeToggle" class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-sm shrink-0" title="تبديل المظهر"><span id="themeIcon">🌙</span></button>
-        <button id="btnLockApp" class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-500/20 flex items-center justify-center text-sm hover:bg-rose-500/20 shrink-0" title="تسجيل الخروج"><span>🚪</span></button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnInstallPWA" onclick="App.installPWA()" class="hidden text-[11px] px-2.5 py-1.5 rounded-xl font-bold bg-[#3EC1C9] text-white shadow-sm hover:opacity-90 whitespace-nowrap">📲 تثبيت</button>
+        <button id="headerSyncPill" onclick="App.manualSyncNow()" class="hidden xl:flex text-[11px] px-2.5 py-1 rounded-full font-bold items-center gap-1.5 bg-amber-500/10 text-amber-600 border border-amber-500/20 cursor-pointer whitespace-nowrap" title="اضغط للمزامنة الآن"><span class="w-2 h-2 rounded-full bg-amber-500"></span> وضع محلي</button>
+        <button id="btnUserSwitcher" class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] whitespace-nowrap max-w-[140px] truncate" title="الحساب الحالي"><div id="headerActivePartner" class="flex items-center gap-1 truncate"></div></button>
+        <button id="btnThemeToggle" class="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-sm shrink-0" title="تبديل المظهر"><span id="themeIcon">🌙</span></button>
+        <button id="btnLockApp" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-500/20 flex items-center justify-center text-sm hover:bg-rose-500/20 shrink-0" title="تسجيل الخروج"><span>🚪</span></button>
       </div>
     </div>
   </header>

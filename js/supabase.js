@@ -68,16 +68,21 @@ const SupabaseService = {
   },
 
   async testConnection() {
+    this.lastError = '';
     if (!this.client) {
       const { supabaseUrl, supabaseAnonKey } = Store.state.settings;
-      if (!supabaseUrl || !supabaseAnonKey || typeof window.supabase === 'undefined') return false;
-      this.client = window.supabase.createClient(supabaseUrl.trim(), supabaseAnonKey.trim());
+      if (!supabaseUrl || !supabaseAnonKey || typeof window.supabase === 'undefined') {
+        this.lastError = 'بيانات الاتصال غير مكتملة';
+        return false;
+      }
+      this.client = window.supabase.createClient(this.getEffectiveUrl(supabaseUrl), supabaseAnonKey.trim());
     }
 
     try {
       const { error } = await this.client.from(TABLES.PARTNERS).select('id').limit(1);
       if (error) {
-        console.warn('Supabase connection check:', error.message);
+        this.lastError = `${error.code || ''} ${error.message || 'خطأ في الاستعلام'}`.trim();
+        console.warn('Supabase connection check:', this.lastError);
         Store.state.syncStatus.isSupabaseConnected = false;
         Store.notify();
         return false;
@@ -87,6 +92,7 @@ const SupabaseService = {
       Store.notify();
       return true;
     } catch (e) {
+      this.lastError = e?.message || 'فشل الاتصال بالشبكة';
       Store.state.syncStatus.isSupabaseConnected = false;
       Store.notify();
       return false;

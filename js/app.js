@@ -74,7 +74,8 @@ const App = {
     this.showToast('🔄 جاري المزامنة مع السيرفر...', 'info');
     await SupabaseService.init();
     const ok = await SupabaseService.testConnection();
-    this.showToast(ok ? '🟢 تمت المزامنة بنجاح!' : '⚠️ تعذر الاتصال بالسيرفر (تأكد من الشبكة أو تشغيل السيرفر المحلي)', ok ? 'success' : 'warning');
+    const errDetail = SupabaseService.lastError ? ` (${SupabaseService.lastError})` : '';
+    this.showToast(ok ? '🟢 متصل وتمت المزامنة بنجاح!' : `⚠️ تعذر الاتصال بالسيرفر${errDetail}`, ok ? 'success' : 'warning');
   },
 
   bindEvents() {
