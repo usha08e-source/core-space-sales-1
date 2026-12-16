@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "CORE SPACE SALES - إدارة مبيعات وعمولات العقارات",
+  "short_name": "CORE SPACE",
+  "description": "تطبيق CORE SPACE SALES لإدارة مبيعات وعمولات العقارات، رصيد الشركة، المصاريف اليومية، وسلف وتوزيع أرباح الشركاء",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#FAF4F0",
+  "theme_color": "#C8553D",
+  "dir": "rtl",
+  "lang": "ar",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

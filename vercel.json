@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/supabase-api/:path*",
+      "destination": "http://31.220.93.65:9000/:path*"
+    }
+  ]
+}

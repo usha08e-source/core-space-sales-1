@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="terracotta-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8553D"/>
+      <stop offset="100%" stop-color="#9E3A24"/>
+    </linearGradient>
+    <linearGradient id="teal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4FD1D9"/>
+      <stop offset="100%" stop-color="#2AAAB2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#terracotta-grad)"/>
+  <circle cx="256" cy="256" r="180" fill="#ffffff" fill-opacity="0.06"/>
+  <path d="M190 140 H322 V390 H190 Z" fill="#FBF3EE"/>
+  <path d="M120 220 H180 V390 H120 Z" fill="#FBF3EE" fill-opacity="0.88"/>
+  <path d="M332 260 H392 V390 H332 Z" fill="#FBF3EE" fill-opacity="0.88"/>
+  <polygon points="256,90 180,140 332,140" fill="#3EC1C9"/>
+  <rect x="216" y="170" width="24" height="24" rx="4" fill="#C8553D"/>
+  <rect x="272" y="170" width="24" height="24" rx="4" fill="#C8553D"/>
+  <rect x="216" y="215" width="24" height="24" rx="4" fill="#C8553D"/>
+  <rect x="272" y="215" width="24" height="24" rx="4" fill="#C8553D"/>
+  <rect x="216" y="260" width="24" height="24" rx="4" fill="#C8553D"/>
+  <rect x="272" y="260" width="24" height="24" rx="4" fill="#C8553D"/>
+  <path d="M236 390 V325 C236 314 245 305 256 305 C267 305 276 314 276 325 V390 Z" fill="#3EC1C9"/>
+  <circle cx="360" cy="180" r="48" fill="url(#teal-grad)" stroke="#FFFFFF" stroke-width="6"/>
+  <text x="360" y="196" font-family="Arial, sans-serif" font-weight="900" font-size="44" fill="#FFFFFF" text-anchor="middle">%</text>
+</svg>

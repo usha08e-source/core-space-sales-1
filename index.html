@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>CORE SPACE SALES - إدارة مبيعات وعمولات العقارات</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#C8553D">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CORE SPACE">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { cairo: ['Cairo', 'sans-serif'] } } }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="font-cairo">
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-[#241715]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] flex items-center justify-center text-white font-black text-base shadow-lg shadow-[#C8553D]/25 shrink-0">CS</div>
+        <div class="whitespace-nowrap">
+          <h1 class="text-base sm:text-lg font-black text-[#C8553D] leading-tight tracking-tight">CORE SPACE SALES</h1>
+          <p class="text-[10px] text-stone-500 font-semibold leading-none mt-0.5 hidden sm:block">عمولات العقارات ورصيد الشركة</p>
+        </div>
+      </div>
+      <nav class="hidden lg:flex items-center gap-1 bg-stone-100 dark:bg-[#1D1210] p-1.5 rounded-2xl border border-stone-200/80 dark:border-stone-800 whitespace-nowrap">
+        <button data-view-target="company" class="nav-active px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>🏦</span> رصيد الشركة</button>
+        <button data-view-target="dashboard" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>📊</span> لوحة التحكم</button>
+        <button data-view-target="add-sale" class="role-admin-only nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>➕</span> إضافة عملية</button>
+        <button data-view-target="sales-list" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>📑</span> سجل العمليات</button>
+        <button data-view-target="statement" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>💼</span> كشف الحساب</button>
+        <button data-view-target="loans" class="nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>🤝</span> سلف الشركاء</button>
+        <button data-view-target="settings" class="role-admin-only nav-inactive px-2.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><span>⚙️</span> الإعدادات</button>
+      </nav>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnInstallPWA" onclick="App.installPWA()" class="hidden text-xs px-2.5 py-1.5 rounded-xl font-bold bg-[#3EC1C9] text-white shadow-sm hover:opacity-90 whitespace-nowrap">📲 تثبيت</button>
+        <button id="headerSyncPill" onclick="App.manualSyncNow()" class="hidden sm:flex text-xs px-2.5 py-1 rounded-full font-bold items-center gap-1.5 bg-amber-500/10 text-amber-600 border border-amber-500/20 cursor-pointer whitespace-nowrap" title="اضغط للمزامنة الآن"><span class="w-2 h-2 rounded-full bg-amber-500"></span> وضع محلي</button>
+        <button id="btnUserSwitcher" class="flex items-center gap-1.5 p-1.5 pr-2.5 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs whitespace-nowrap" title="الحساب الحالي"><div id="headerActivePartner" class="flex items-center gap-1.5"></div></button>
+        <button id="btnThemeToggle" class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-sm shrink-0" title="تبديل المظهر"><span id="themeIcon">🌙</span></button>
+        <button id="btnLockApp" class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-500/20 flex items-center justify-center text-sm hover:bg-rose-500/20 shrink-0" title="تسجيل الخروج"><span>🚪</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <section id="view-dashboard" class="view-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div><h2 class="text-2xl font-black text-[#C8553D]">لوحة المتابعة والأرباح</h2><p class="text-xs text-stone-500 font-semibold mt-0.5">متابعة إجمالي العمولات، ونسب التحصيل، والمصروفات، وتوزيع الشركاء</p></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="App.navigateTo('add-sale')" class="role-admin-only btn-accent text-xs"><span>➕</span> إضافة عملية بيع</button>
+          <button onclick="App.exportAllSalesToExcel()" class="btn-outline text-xs"><span>📥</span> تصدير إكسيل</button>
+        </div>
+      </div>
+      <div class="card-sales p-4 flex flex-wrap items-center gap-3 text-xs">
+        <span class="font-bold text-stone-500">تصفية البيانات:</span>
+        <select onchange="App.onDashboardFilterChange('dateRange', this.value)" class="modern-input w-auto py-1.5 px-3 text-xs"><option value="all">كل الفترات الزمنية</option><option value="today">اليوم</option><option value="this_month">هذا الشهر</option><option value="last_month">الشهر السابق</option></select>
+        <select onchange="App.onDashboardFilterChange('partnerId', this.value)" class="modern-input w-auto py-1.5 px-3 text-xs"><option value="all">جميع الشركاء</option><option value="usha">أوشا (65%)</option><option value="abdelrahman">عبد الرحمن (22.5%)</option><option value="khodary">أحمد الخضري (12.5%)</option></select>
+        <select onchange="App.onDashboardFilterChange('status', this.value)" class="modern-input w-auto py-1.5 px-3 text-xs"><option value="all">جميع حالات التحصيل</option><option value="fully_collected">محصل بالكامل</option><option value="partial">محصل جزئياً</option><option value="pending">معلق</option></select>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div class="card-sales p-4"><span class="text-xs text-stone-500 font-bold block">إجمالي العمولات</span><span id="kpiTotalCommissions" class="text-lg font-black block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#1E9E6B]"><span class="text-xs text-stone-500 font-bold block">إجمالي المحصل</span><span id="kpiTotalCollected" class="text-lg font-black text-emerald-600 block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#DE932A]"><span class="text-xs text-stone-500 font-bold block">إجمالي المعلق</span><span id="kpiTotalPending" class="text-lg font-black text-amber-600 block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#C8553D]"><span class="text-xs text-stone-500 font-bold block">إجمالي المصروفات</span><span id="kpiTotalExpenses" class="text-lg font-black text-[#C8553D] block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#3EC1C9]"><span class="text-xs text-stone-500 font-bold block">صافي الأرباح</span><span id="kpiNetProfit" class="text-lg font-black text-[#3EC1C9] block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 cursor-pointer border-2 border-[#3EC1C9]/40 bg-[#3EC1C9]/5" onclick="App.navigateTo('company')"><span class="text-xs text-[#2AAAB2] font-black block">🏦 رصيد الشركة</span><span id="kpiCompanyBalance" class="text-lg font-black text-[#156267] dark:text-[#4FD1D9] block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4"><span class="text-xs text-stone-500 font-bold block">عدد العمليات</span><span id="kpiNumberOfSales" class="text-lg font-black block mt-1">0</span></div>
+        <div class="card-sales p-4 flex flex-col justify-between"><span class="text-xs text-stone-500 font-bold block">مقارنة بالشهر السابق</span><div id="kpiMoMChange" class="mt-1 text-xs">--</div></div>
+      </div>
+      <div id="dashboardPartnerCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="card-sales p-5"><h4 class="font-black text-sm mb-3">1. صافي الأرباح الشهرية</h4><div class="h-64 relative"><canvas id="chartMonthlyProfit"></canvas></div></div>
+        <div class="card-sales p-5"><h4 class="font-black text-sm mb-3">2. توزيع الأرباح بين الشركاء</h4><div class="h-64 relative"><canvas id="chartProfitByPartner"></canvas></div></div>
+        <div class="card-sales p-5"><h4 class="font-black text-sm mb-3">3. المصروفات حسب النوع</h4><div class="h-64 relative"><canvas id="chartExpensesByType"></canvas></div></div>
+        <div class="card-sales p-5"><h4 class="font-black text-sm mb-3">4. مسار وتطور العمولات</h4><div class="h-64 relative"><canvas id="chartCommissionTrend"></canvas></div></div>
+        <div class="card-sales p-5 lg:col-span-2"><h4 class="font-black text-sm mb-3">5. المحصل كاش مقابل المعلق من الباقي</h4><div class="h-64 relative"><canvas id="chartCollectedVsPending"></canvas></div></div>
+      </div>
+    </section>
+
+    <section id="view-company" class="view-section max-w-6xl mx-auto space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-black text-[#C8553D]">🏦 رصيد الشركة والمصاريف اليومية</h2>
+          <p class="text-xs text-stone-500 font-semibold mt-0.5">إدارة عهدة وخزينة الشركة، تسجيل المصروفات اليومية، وتقارير الصرف المفصلة</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="App.exportCompanyPDF()" class="btn-primary text-xs"><span>📄</span> تقرير PDF</button>
+          <button onclick="App.exportCompanyExcel()" class="btn-accent text-xs"><span>📥</span> تقرير إكسيل</button>
+        </div>
+      </div>
+
+      <!-- Company Summary Cards (Clickable to isolate each section) -->
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+        <div id="cardCompFunds" onclick="App.selectCompanyCardFilter('funds')" class="card-sales p-4 border-r-4 border-r-[#1E9E6B] cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض سجل الإيداعات فقط">
+          <span class="text-xs text-stone-500 font-bold block">إجمالي رصيد الشركة</span>
+          <span id="compTotalFunds" class="text-lg font-black text-emerald-600 block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompAllExp" onclick="App.selectCompanyCardFilter('all')" class="card-sales p-4 border-r-4 border-r-[#C8553D] cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض كل المصاريف اليومية">
+          <span class="text-xs text-stone-500 font-bold block">إجمالي المصاريف اليومية</span>
+          <span id="compTotalDailyExp" class="text-lg font-black text-[#C8553D] block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompRemaining" onclick="App.selectCompanyCardFilter('all')" class="card-sales p-4 border-2 border-[#3EC1C9] bg-[#3EC1C9]/5 cursor-pointer hover:scale-[1.02] transition-all" title="الرصيد المتبقي الحالي">
+          <span class="text-xs text-[#2AAAB2] font-black block">الرصيد المتبقي الحالي</span>
+          <span id="compRemainingBalance" class="text-xl font-black text-[#156267] dark:text-[#4FD1D9] block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompAds" onclick="App.selectCompanyCardFilter('ads')" class="card-sales p-4 cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض المصاريف الإعلانية فقط">
+          <span class="text-xs text-stone-500 font-bold block">مصاريف إعلانية</span>
+          <span id="compAdsExp" class="text-base font-black block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompTrans" onclick="App.selectCompanyCardFilter('transportation')" class="card-sales p-4 cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض مصاريف المواصلات فقط">
+          <span class="text-xs text-stone-500 font-bold block">مصاريف مواصلات</span>
+          <span id="compTransExp" class="text-base font-black block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompSubs" onclick="App.selectCompanyCardFilter('subscriptions')" class="card-sales p-4 cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض الاشتراكات فقط">
+          <span class="text-xs text-stone-500 font-bold block">اشتراكات</span>
+          <span id="compSubsExp" class="text-base font-black text-purple-600 dark:text-purple-400 block mt-1">0 ج.م</span>
+        </div>
+        <div id="cardCompOther" onclick="App.selectCompanyCardFilter('other')" class="card-sales p-4 cursor-pointer hover:scale-[1.02] transition-all" title="اضغط لعرض المصاريف الأخرى فقط">
+          <span class="text-xs text-stone-500 font-bold block">مصاريف أخرى</span>
+          <span id="compOtherExp" class="text-base font-black block mt-1">0 ج.م</span>
+        </div>
+      </div>
+
+      <!-- Compact Collapsible Action Banner (Add Balance & Add Daily Expense) -->
+      <div class="card-sales p-4 bg-gradient-to-l from-[#3EC1C9]/10 via-white to-[#C8553D]/10 dark:from-[#3EC1C9]/15 dark:via-[#241715] dark:to-[#C8553D]/15 border border-[#3EC1C9]/25">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-[#C8553D]/10 text-[#C8553D] flex items-center justify-center text-lg">⚡️</span>
+            <div>
+              <h3 class="font-black text-sm text-stone-800 dark:text-stone-100">إجراءات سريعة لرصيد الشركة والمصاريف</h3>
+              <p class="text-[11px] text-stone-500">اضغط لإضافة رصيد أو تسجيل مصروف يومي، وتُطوى تلقائياً لتوفير المساحة</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="App.toggleCompanyDrawer('fund')" id="btnToggleFundDrawer" class="role-treasury-only btn-accent text-xs py-2 px-3">
+              <span>💰</span> تغذية الرصيد
+            </button>
+            <button type="button" onclick="App.toggleCompanyDrawer('expense')" id="btnToggleExpenseDrawer" class="role-treasury-only btn-primary text-xs py-2 px-3">
+              <span>🧾</span> مصروف يومي
+            </button>
+            <button type="button" onclick="App.toggleCompanyDrawer('profit')" id="btnToggleProfitDrawer" class="role-admin-only btn-outline border-emerald-500/40 text-emerald-700 dark:text-emerald-400 text-xs py-2 px-3">
+              <span>💸</span> صرف أرباح شركاء
+            </button>
+            <button type="button" onclick="App.toggleCompanyDrawer('compLoan')" id="btnToggleCompLoanDrawer" class="role-admin-only btn-outline border-purple-500/40 text-purple-700 dark:text-purple-400 text-xs py-2 px-3">
+              <span>🤝</span> صرف سلفة من الشركة
+            </button>
+            <button type="button" onclick="App.toggleCompanyDrawer('fundsList')" id="btnToggleFundsListDrawer" class="btn-outline text-xs py-2 px-3">
+              <span>📜</span> سجل الإيداعات
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Drawer 1: Add Company Balance -->
+        <div id="drawerCompanyFund" class="hidden mt-4 pt-4 border-t border-stone-200 dark:border-stone-800 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-[#3EC1C9]">💰 تغذية / إضافة رصيد جديد للشركة</span>
+            <button type="button" onclick="App.closeCompanyDrawers()" class="text-stone-400 hover:text-stone-600 text-sm font-bold">✕ إغلاق</button>
+          </div>
+          <form onsubmit="App.handleAddCompanyFundSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold mb-1">المبلغ المودع <span class="text-rose-500">*</span></label>
+              <div class="modern-input-wrapper">
+                <input type="text" inputmode="numeric" id="compFundAmount" class="modern-input py-2 text-sm font-black text-emerald-600" placeholder="7,000" required oninput="App.handleNumericInput(this, '_compFundTemp')">
+                <span class="modern-input-currency">ج.م</span>
+              </div>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold mb-1">التاريخ</label>
+              <input type="date" id="compFundDate" class="modern-input py-2 text-xs" required>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-bold mb-1">البيان / المصدر (اختياري)</label>
+              <input type="text" id="compFundNote" class="modern-input py-2 text-xs" placeholder="مثال: عهدة بداية الشهر">
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="btn-accent w-full py-2.5 text-xs">حفظ الإيداع</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Collapsible Drawer 2: Add Daily Expense -->
+        <div id="drawerDailyExpense" class="hidden mt-4 pt-4 border-t border-stone-200 dark:border-stone-800 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-[#C8553D]">🧾 تسجيل مصروف يومي (يتخصم من رصيد الشركة)</span>
+            <button type="button" onclick="App.closeCompanyDrawers()" class="text-stone-400 hover:text-stone-600 text-sm font-bold">✕ إغلاق</button>
+          </div>
+          <form onsubmit="App.handleAddDailyExpenseSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold mb-1">التاريخ <span class="text-rose-500">*</span></label>
+              <input type="date" id="dailyExpDate" class="modern-input py-2 text-xs" required>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold mb-1">البند <span class="text-rose-500">*</span></label>
+              <select id="dailyExpCategory" class="modern-input py-2 text-xs" onchange="App.onDailyExpCategoryChange(this.value)">
+                <option value="ads">مصاريف إعلانية</option>
+                <option value="transportation">مصاريف مواصلات</option>
+                <option value="subscriptions">اشتراكات</option>
+                <option value="other">مصاريف أخرى</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label id="dailyExpTitleLabel" class="block text-[11px] font-bold mb-1">اسم المصروف (بتاعة إيه؟) <span class="text-rose-500">*</span></label>
+              <input type="text" id="dailyExpTitle" class="modern-input py-2 text-xs" placeholder="إعلان / أوبر / ضيافة..." required>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold mb-1">القيمة <span class="text-rose-500">*</span></label>
+              <div class="modern-input-wrapper">
+                <input type="text" inputmode="numeric" id="dailyExpAmount" class="modern-input py-2 text-sm font-black text-[#C8553D]" placeholder="500" required oninput="App.handleNumericInput(this, '_dailyExpTemp')">
+                <span class="modern-input-currency">ج.م</span>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold mb-1">ملاحظات</label>
+              <input type="text" id="dailyExpNote" class="modern-input py-2 text-xs" placeholder="تفاصيل...">
+            </div>
+            <div class="sm:col-span-1">
+              <button type="submit" class="btn-primary w-full py-2.5 text-xs px-2">حفظ</button>
+            </div>
+          </form>
+
+          <!-- Quick Subscriptions Presets Panel (Visible when category === 'subscriptions') -->
+          <div id="dailyExpSubsBox" class="hidden mt-3 p-3 rounded-xl bg-purple-500/5 border border-purple-500/20 space-y-2.5">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-[11px] font-black text-purple-700 dark:text-purple-300">📌 اختر اشتراك جاهز (السعر قابل للتعديل قبل الحفظ):</span>
+              <button type="button" onclick="App.toggleNewSubPresetForm()" class="text-[11px] font-bold text-[#C8553D] hover:underline">➕ إضافة اشتراك جديد للقائمة</button>
+            </div>
+            <div id="dailyExpSubsChips" class="flex flex-wrap gap-2"></div>
+            <div id="newSubPresetRow" class="hidden pt-2 border-t border-purple-500/15 flex flex-wrap items-center gap-2">
+              <input type="text" id="newSubPresetName" class="modern-input py-1.5 text-xs w-48" placeholder="اسم الاشتراك الجديد (مثال: Canva)">
+              <input type="number" id="newSubPresetPrice" class="modern-input py-1.5 text-xs w-28" placeholder="السعر (ج.م)">
+              <button type="button" onclick="App.saveNewSubPreset()" class="btn-accent py-1.5 px-3 text-xs">إضافة واختيار</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Drawer 3: Funds History -->
+        <div id="drawerFundsList" class="hidden mt-4 pt-4 border-t border-stone-200 dark:border-stone-800 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-stone-600 dark:text-stone-300">📜 سجل إيداعات رصيد الشركة</span>
+            <button type="button" onclick="App.closeCompanyDrawers()" class="text-stone-400 hover:text-stone-600 text-sm font-bold">✕ إغلاق</button>
+          </div>
+          <div id="compFundsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-52 overflow-y-auto"></div>
+        </div>
+
+        <!-- Collapsible Drawer 4: Distribute Company Profit to Partners -->
+        <div id="drawerCompanyProfit" class="hidden mt-4 pt-4 border-t border-stone-200 dark:border-stone-800 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-emerald-700 dark:text-emerald-400">💸 صرف أرباح للشركاء من رصيد الشركة (تُخصم من الرصيد وتُوزع حسب النسب)</span>
+            <button type="button" onclick="App.closeCompanyDrawers()" class="text-stone-400 hover:text-stone-600 text-sm font-bold">✕ إغلاق</button>
+          </div>
+          <form onsubmit="App.handleCompanyProfitPayoutSubmit(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold mb-1">المبلغ المراد توزيعه (مثال: 100,000) *</label>
+                <div class="modern-input-wrapper">
+                  <input type="text" inputmode="numeric" id="compProfitAmount" class="modern-input py-2 text-sm font-black text-emerald-600" placeholder="100,000" required
+                    oninput="App.handleNumericInput(this, '_compProfitTemp'); App.recalculateCompanyProfitSplit();">
+                  <span class="modern-input-currency">ج.م</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">التاريخ *</label>
+                <input type="date" id="compProfitDate" class="modern-input py-2 text-xs" required>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">بيان / ملاحظة</label>
+                <input type="text" id="compProfitNote" class="modern-input py-2 text-xs" placeholder="مثال: أرباح شهر ديسمبر">
+              </div>
+            </div>
+            <div id="compProfitSplitCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span id="compProfitPctBadge" class="text-xs font-black text-emerald-600">المجموع: 100%</span>
+              <button type="submit" class="btn-accent text-xs py-2 px-6">✅ اعتماد وصرف الأرباح</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Collapsible Drawer 5: Company Loan to 1 or 2 Partners -->
+        <div id="drawerCompanyLoan" class="hidden mt-4 pt-4 border-t border-stone-200 dark:border-stone-800 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-purple-700 dark:text-purple-400">🤝 صرف سلفة من رصيد الشركة (لشريك أو اتنين — تتخصم من رصيد الشركة وتتسجل سلفة شركة على الشريك)</span>
+            <button type="button" onclick="App.closeCompanyDrawers()" class="text-stone-400 hover:text-stone-600 text-sm font-bold">✕ إغلاق</button>
+          </div>
+          <form onsubmit="App.handleCompanyLoanSubmit(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold mb-1">التاريخ *</label>
+                <input type="date" id="compLoanDate" class="modern-input py-2 text-xs" required>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">البيان / سبب السلفة</label>
+                <input type="text" id="compLoanNote" class="modern-input py-2 text-xs" placeholder="مثال: سلفة شخصية من خزينة الشركة">
+              </div>
+            </div>
+            <div id="compLoanPartnerInputs" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-stone-500">اترك الخانة 0 للشريك اللي مش هياخد سلفة</span>
+              <button type="submit" class="btn-primary text-xs py-2 px-6">✅ تسجيل سلفة الشركة</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Detailed Daily Expenses / Funds Report Table -->
+      <div class="card-sales p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="companyTableTitle" class="font-black text-base text-[#C8553D]">📋 التقرير المفصل للمصاريف اليومية</h3>
+            <button id="btnResetCompFilter" onclick="App.selectCompanyCardFilter('all')" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-[#C8553D] hover:text-white transition-all">
+              عرض الكل ✕
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select onchange="App.companyFilterDate = this.value; App.renderCompanyView();" class="modern-input w-auto py-1.5 px-3 text-xs">
+              <option value="all">كل الأيام</option>
+              <option value="today">اليوم فقط</option>
+              <option value="this_month">هذا الشهر</option>
+              <option value="last_month">الشهر السابق</option>
+            </select>
+            <select id="companyFilterCatSelect" onchange="App.selectCompanyCardFilter(this.value)" class="modern-input w-auto py-1.5 px-3 text-xs">
+              <option value="all">كل البنود</option>
+              <option value="ads">مصاريف إعلانية</option>
+              <option value="transportation">مصاريف مواصلات</option>
+              <option value="subscriptions">اشتراكات</option>
+              <option value="other">مصاريف أخرى</option>
+              <option value="profit_payout">صرف أرباح شركاء</option>
+              <option value="company_loan">سلف من الشركة</option>
+              <option value="funds">إيداعات رصيد الشركة</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right">
+            <thead id="companyTableHead">
+              <tr class="border-b border-stone-200 dark:border-stone-800 text-xs text-stone-400">
+                <th class="p-3">#</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3">البند</th>
+                <th class="p-3">اسم المصروف (بتاعة إيه)</th>
+                <th class="p-3">القيمة</th>
+                <th class="p-3">ملاحظات</th>
+                <th class="p-3 text-center">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="dailyExpensesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-add-sale" class="view-section hidden max-w-3xl mx-auto space-y-6">
+      <div id="addSaleFormContainer"></div>
+    </section>
+
+    <section id="view-sales-list" class="view-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div><h2 class="text-2xl font-black text-[#C8553D]">سجل العمليات والصفقات</h2></div>
+        <button onclick="App.navigateTo('add-sale')" class="role-admin-only btn-accent text-xs"><span>➕</span> إضافة عملية بيع</button>
+      </div>
+      <div class="card-sales p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="w-full sm:w-80 relative"><input type="text" placeholder="ابحث بالعقار، البائع، المشتري..." class="modern-input text-xs pl-8 pr-9" oninput="App.onSalesSearchInput(this.value)"><span class="absolute right-3.5 top-3 text-stone-400 text-sm">🔍</span></div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button onclick="App.onSalesStatusFilter('all')" data-status="all" class="sales-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-[#C8553D] text-white">الكل</button>
+          <button onclick="App.onSalesStatusFilter('fully_collected')" data-status="fully_collected" class="sales-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-stone-100 dark:bg-stone-800">محصل بالكامل</button>
+          <button onclick="App.onSalesStatusFilter('partial')" data-status="partial" class="sales-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-stone-100 dark:bg-stone-800">محصل جزئياً</button>
+          <button onclick="App.onSalesStatusFilter('pending')" data-status="pending" class="sales-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs bg-stone-100 dark:bg-stone-800">معلق</button>
+        </div>
+      </div>
+      <div id="salesListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <section id="view-statement" class="view-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div><h2 class="text-2xl font-black text-[#C8553D]">كشف حساب الشريك المالي</h2></div>
+        <div class="flex items-center gap-2"><button onclick="App.exportCurrentStatementPDF()" class="btn-primary text-xs"><span>📄</span> PDF</button><button onclick="App.shareCurrentStatementWhatsApp()" class="btn-accent text-xs"><span>💬</span> واتساب</button></div>
+      </div>
+      <div class="card-sales p-4 flex flex-wrap items-center justify-between gap-4"><div id="statementPartnerTabs" class="flex items-center gap-2 flex-wrap"></div></div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div class="card-sales p-4"><span class="text-xs text-stone-500 font-bold block">إجمالي المستحق</span><span id="stmtTotalEntitled" class="text-lg font-black block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#1E9E6B]"><span class="text-xs text-stone-500 font-bold block">المحصل كاش</span><span id="stmtCollectedShare" class="text-lg font-black text-emerald-600 block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#C8553D]"><span class="text-xs text-stone-500 font-bold block">أرباح مستلمة (توزيعات)</span><span id="stmtPaidOut" class="text-lg font-black text-[#C8553D] block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-purple-500"><span class="text-xs text-stone-500 font-bold block">سلف الأشخاص (له/عليه)</span><span id="stmtNetLoans" class="text-lg font-black text-purple-600 block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-indigo-500"><span class="text-xs text-stone-500 font-bold block">سلف من الشركة</span><span id="stmtCompanyLoans" class="text-lg font-black text-indigo-600 block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-2 border-[#3EC1C9] bg-[#3EC1C9]/5"><span class="text-xs text-[#2AAAB2] font-black block">الباقي له كاش (المتاح للصرف)</span><span id="stmtBalanceDue" class="text-xl font-black text-[#156267] dark:text-[#4FD1D9] block mt-1">0 ج.م</span></div>
+        <div class="card-sales p-4 border-r-4 border-r-[#DE932A]"><span class="text-xs text-stone-500 font-bold block">المعلق عند العملاء</span><span id="stmtPendingShare" class="text-lg font-black text-amber-600 block mt-1">0 ج.م</span></div>
+      </div>
+      <div class="card-sales p-5 overflow-x-auto"><table class="w-full text-right"><thead><tr class="border-b text-xs text-stone-400"><th class="p-3">#</th><th class="p-3">التاريخ</th><th class="p-3">العقار</th><th class="p-3 text-center">النسبة</th><th class="p-3">الحصة</th><th class="p-3">المحصل</th><th class="p-3">المعلق</th></tr></thead><tbody id="stmtSalesTableBody"></tbody></table></div>
+      <div class="card-sales p-5 overflow-x-auto">
+        <h3 class="font-black text-sm text-[#3EC1C9] mb-3">💸 سجل توزيعات الأرباح المستلمة</h3>
+        <table class="w-full text-right"><thead><tr class="border-b text-xs text-stone-400"><th class="p-3">#</th><th class="p-3">تاريخ التوزيع</th><th class="p-3">المبلغ المستلم</th><th class="p-3">البيان</th></tr></thead><tbody id="stmtSettlementsTableBody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="view-settlements" class="view-section hidden max-w-4xl mx-auto space-y-6">
+      <h2 class="text-2xl font-black text-[#C8553D]">تسجيل المسحوبات والتسويات</h2>
+      <div class="role-admin-only card-sales p-6 border-r-4 border-r-[#C8553D]">
+        <form onsubmit="App.handleNewSettlementSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div><label class="block text-xs font-bold mb-1.5">الشريك *</label><select id="settlePartnerSelect" class="modern-input" onchange="App.onSettlePartnerChange()"></select></div>
+            <div><label class="block text-xs font-bold mb-1.5">تاريخ الصرف *</label><input type="date" id="settleDateInput" class="modern-input" required></div>
+            <div><label class="block text-xs font-bold mb-1.5">المبلغ *</label><input type="text" inputmode="numeric" id="settleAmountInput" class="modern-input font-bold" placeholder="25,000" required oninput="App.handleNumericInput(this, '_settleTemp'); App.checkSettleAmountWarning()"></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-100 dark:bg-[#1D1210] flex justify-between text-xs"><span class="font-bold text-stone-500">الرصيد المتاح للصرف:</span><span id="settleAvailableBalance" class="text-base font-black text-[#3EC1C9]">0 ج.م</span></div>
+          <div id="settleWarningBox" class="hidden p-3.5 rounded-2xl bg-rose-500/15 text-rose-700 text-xs"></div>
+          <div><label class="block text-xs font-bold mb-1.5">البيان</label><input type="text" id="settleNoteInput" class="modern-input" placeholder="تحويل بنكي / كاش"></div>
+          <div class="flex justify-end"><button type="submit" class="btn-primary text-sm">✅ تسجيل الصرف</button></div>
+        </form>
+      </div>
+      <div class="card-sales p-5 overflow-x-auto"><table class="w-full text-right"><thead><tr class="border-b text-xs text-stone-400"><th class="p-3">#</th><th class="p-3">التاريخ</th><th class="p-3">الشريك</th><th class="p-3">المبلغ</th><th class="p-3">البيان</th><th class="p-3">حذف</th></tr></thead><tbody id="settlementsHistoryTableBody"></tbody></table></div>
+    </section>
+
+    <section id="view-loans" class="view-section hidden max-w-5xl mx-auto space-y-6">
+      <div>
+        <h2 class="text-2xl font-black text-[#C8553D]">🤝 سلف الشركاء</h2>
+        <p class="text-xs text-stone-500 font-semibold mt-0.5">اضغط على كارت أي شريك لعرض السلف الخاصة به فقط (له وعليه)</p>
+      </div>
+
+      <!-- 3 Partner Loan Summary Cards (Clickable to isolate) -->
+      <div id="loansPartnerSummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <!-- Clickable Banner to Open Add Loan Modal (Admin Only) -->
+      <div onclick="App.toggleLoanFormDrawer()" class="role-admin-only card-sales p-4 cursor-pointer select-none bg-gradient-to-l from-[#3EC1C9]/10 via-white to-[#C8553D]/10 dark:from-[#3EC1C9]/15 dark:via-[#241715] dark:to-[#C8553D]/15 border border-[#C8553D]/25 hover:border-[#C8553D]/60 transition-all">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] text-white flex items-center justify-center text-lg font-black shadow-md shadow-[#C8553D]/25">➕</span>
+            <div>
+              <h3 class="font-black text-sm text-[#C8553D]">تسجيل سلفة جديدة بين الشركاء</h3>
+              <p class="text-[11px] text-stone-500">اضغط هنا لفتح نافذة تسجيل السلفة وتقسيمها على باقي الشركاء</p>
+            </div>
+          </div>
+          <span class="btn-accent text-xs py-2 px-4">➕ تسجيل سلفة</span>
+        </div>
+      </div>
+
+      <!-- Eye-Friendly Loans List -->
+      <div class="card-sales p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <h3 id="loansListTitle" class="font-black text-base text-[#C8553D]">📜 سجل السلف (الكل)</h3>
+            <button id="btnResetLoanPartnerFilter" onclick="App.selectLoanPartnerFilter('all')" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-[#C8553D] hover:text-white transition-all">
+              عرض الكل ✕
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="App.loansTypeFilter='all'; App.renderLoansView();" id="loanTypeBtn_all" class="px-3 py-1 rounded-xl font-bold bg-[#C8553D] text-white">الكل</button>
+            <button onclick="App.loansTypeFilter='partner'; App.renderLoansView();" id="loanTypeBtn_partner" class="px-3 py-1 rounded-xl font-bold bg-stone-100 dark:bg-stone-800">🤝 سلف أشخاص</button>
+            <button onclick="App.loansTypeFilter='company'; App.renderLoansView();" id="loanTypeBtn_company" class="px-3 py-1 rounded-xl font-bold bg-stone-100 dark:bg-stone-800">🏦 سلف شركة</button>
+          </div>
+        </div>
+        <div id="loansHistoryCardsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view-section hidden max-w-4xl mx-auto space-y-6">
+      <h2 class="text-2xl font-black text-[#C8553D]">إعدادات التطبيق والربط</h2>
+
+      <!-- Users, Passwords & Permissions Management -->
+      <div class="card-sales p-6 border-r-4 border-r-[#C8553D] space-y-4">
+        <div>
+          <h3 class="font-black text-lg text-[#C8553D]">👥 إدارة المستخدمين وكلمات المرور والصلاحيات</h3>
+          <p class="text-xs text-stone-500 mt-0.5">تعديل اسم المستخدم وكلمة المرور والصلاحية لأي حساب، أو إضافة مستخدمين جدد</p>
+        </div>
+        <div id="settingsUsersList" class="space-y-3"></div>
+        <div class="pt-4 border-t border-stone-200 dark:border-stone-800 space-y-3">
+          <h4 class="text-xs font-black text-[#3EC1C9]">➕ إضافة مستخدم جديد</h4>
+          <form onsubmit="App.handleAddNewUserSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold mb-1">الاسم الظاهر</label>
+              <input type="text" id="newUserDisplayName" class="modern-input py-2 text-xs" placeholder="مثال: محاسب الشركة" required>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold mb-1">اسم المستخدم *</label>
+              <input type="text" id="newUserUsername" class="modern-input py-2 text-xs font-mono" placeholder="username" required>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold mb-1">كلمة المرور *</label>
+              <input type="text" id="newUserPassword" class="modern-input py-2 text-xs font-mono" placeholder="password" required>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold mb-1">الصلاحية</label>
+              <select id="newUserRole" class="modern-input py-2 text-xs">
+                <option value="viewer">مشاهدة فقط</option>
+                <option value="treasury">تعديل الرصيد</option>
+                <option value="admin">مدير كامل</option>
+              </select>
+            </div>
+            <div class="sm:col-span-1">
+              <button type="submit" class="btn-accent w-full py-2 text-xs px-2">➕</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card-sales p-6 space-y-4">
+        <div class="flex justify-between items-center"><h3 class="font-black text-lg text-[#C8553D]">🤝 النسب الافتراضية</h3><div id="settingsPercentagesSumBadge" class="text-xs font-black px-3 py-1.5 rounded-full">100%</div></div>
+        <div id="settingsPartnerPercentages" class="space-y-3"></div>
+        <div class="flex justify-end"><button onclick="App.savePartnerDefaultsFromSettings()" class="btn-primary text-xs">حفظ النسب</button></div>
+      </div>
+      <div class="card-sales p-6 border-r-4 border-r-[#3EC1C9] space-y-4">
+        <h3 class="font-black text-lg text-[#3EC1C9]">☁️ الربط السحابي (Supabase)</h3>
+        <input type="url" id="settingsSupabaseUrl" class="modern-input text-xs font-mono" placeholder="Supabase URL">
+        <input type="password" id="settingsSupabaseKey" class="modern-input text-xs font-mono" placeholder="Anon Key">
+        <div class="flex justify-end"><button onclick="App.saveSupabaseCredentials()" class="btn-accent text-xs">حفظ واختبار الاتصال</button></div>
+      </div>
+      <div class="card-sales p-6 space-y-4">
+        <h3 class="font-black text-lg text-[#C8553D]">⚡️ Webhook (n8n)</h3>
+        <input type="url" id="settingsWebhookUrl" class="modern-input text-xs font-mono" placeholder="Webhook POST URL">
+        <div class="flex justify-end"><button onclick="App.testWebhookFromSettings()" class="btn-primary text-xs">حفظ واختبار</button></div>
+      </div>
+      <div class="card-sales p-6 flex flex-wrap gap-3 items-center">
+        <button onclick="App.downloadJSONBackup()" class="btn-outline text-xs">📥 تنزيل نسخة احتياطية</button>
+        <label class="btn-outline text-xs cursor-pointer">📤 استعادة نسخة<input type="file" accept=".json" class="hidden" onchange="App.importJSONBackup(event)"></label>
+        <button onclick="App.confirmClearAllData()" class="btn-outline text-xs text-rose-600 border-rose-500/40 hover:bg-rose-500/10 mr-auto">🧹 مسح كل البيانات وتصفير التطبيق</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#241715]/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 pt-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))] px-1 flex items-center justify-around text-center">
+    <button data-view-target="company" class="flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">🏦</span><span>الشركة</span></button>
+    <button data-view-target="dashboard" class="flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">📊</span><span>التحكم</span></button>
+    <button data-view-target="sales-list" class="flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">📑</span><span>العمليات</span></button>
+    <button data-view-target="add-sale" class="role-admin-only w-12 h-12 -mt-6 rounded-2xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] text-white flex items-center justify-center text-xl font-bold shadow-xl"><span>➕</span></button>
+    <button data-view-target="statement" class="flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">💼</span><span>الحساب</span></button>
+    <button data-view-target="loans" class="flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">🤝</span><span>سلف</span></button>
+    <button data-view-target="settings" class="role-admin-only flex flex-col items-center gap-1 text-[10px] font-bold text-stone-500"><span class="text-lg">⚙️</span><span>إعدادات</span></button>
+  </nav>
+
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal-content max-w-sm p-7 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#C8553D] to-[#E0694F] text-white flex items-center justify-center text-xl font-black mb-3 shadow-lg shadow-[#C8553D]/30">CS</div>
+      <h3 class="text-xl font-black text-[#C8553D]">CORE SPACE SALES</h3>
+      <p class="text-xs text-stone-500 font-semibold mt-1 mb-5">تسجيل الدخول إلى النظام</p>
+      <form onsubmit="App.handleLoginSubmit(event)" class="space-y-4 text-right">
+        <div>
+          <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5">اسم المستخدم</label>
+          <input type="text" id="loginUsername" class="modern-input text-sm font-bold" placeholder="أدخل اسم المستخدم" required autocomplete="username">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5">كلمة المرور</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" class="modern-input text-sm font-bold pl-10" placeholder="••••••••" required autocomplete="current-password">
+            <button type="button" onclick="const p=document.getElementById('loginPassword'); p.type=p.type==='password'?'text':'password';" class="absolute left-3 top-3 text-stone-400 hover:text-stone-600 text-sm">👁️</button>
+          </div>
+        </div>
+        <div id="loginErrorMsg" class="hidden text-xs font-bold text-rose-600 bg-rose-500/10 p-2.5 rounded-xl text-center"></div>
+        <button type="submit" class="btn-primary w-full py-3 text-sm">دخول إلى النظام 🔓</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="saleDetailsModal" class="modal-backdrop"><div class="modal-content" id="saleDetailsModalContent"></div></div>
+
+  <!-- Modal: Add Partner Loan (Popup on top of screen) -->
+  <div id="addLoanModal" class="modal-backdrop">
+    <div class="modal-content max-w-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-[#C8553D]/10 text-[#C8553D] flex items-center justify-center text-base">🤝</span>
+          <h3 class="text-lg font-black text-[#C8553D]">تسجيل سلفة جديدة بين الشركاء</h3>
+        </div>
+        <button type="button" onclick="App.closeLoanFormDrawer()" class="text-stone-400 hover:text-stone-600 text-xl font-bold">✕</button>
+      </div>
+      <form onsubmit="App.handleNewLoanSubmit(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الشريك المستلف (اللي أخد الفلوس) *</label>
+            <select id="loanBorrowerSelect" class="modern-input py-2 text-xs" onchange="App.recalculateLoanSplit()"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">تاريخ السلفة *</label>
+            <input type="date" id="loanDateInput" class="modern-input py-2 text-xs" required>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">مبلغ السلفة *</label>
+            <div class="modern-input-wrapper">
+              <input type="text" inputmode="numeric" id="loanAmountInput" class="modern-input py-2 text-sm font-black text-[#C8553D]" placeholder="10,000" required
+                oninput="App.handleNumericInput(this, '_loanTemp'); App.recalculateLoanSplit();">
+              <span class="modern-input-currency">ج.م</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-stone-50 dark:bg-[#1D1210] border border-stone-200 dark:border-stone-800 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-black text-[#3EC1C9]">تقسيم مبلغ السلفة على باقي الشركاء:</span>
+            <div id="loanQuickSplitBtns" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div id="loanLendersSplitContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div id="loanSplitSumBadge" class="text-xs font-bold text-emerald-600"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">ملاحظة / سبب السلفة (اختياري)</label>
+          <input type="text" id="loanNoteInput" class="modern-input py-2 text-xs" placeholder="مثال: سلفة شخصية أو على حساب عمولة بيع...">
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
+          <button type="button" onclick="App.closeLoanFormDrawer()" class="btn-outline text-xs py-2 px-4">إلغاء</button>
+          <button type="submit" class="btn-accent text-xs py-2.5 px-6">✅ اعتماد وتسجيل السلفة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div id="toastContainer"></div>
+  <div id="printableArea" class="hidden"></div>
+
+  <script src="./js/calc.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/supabase.js"></script>
+  <script src="./js/webhook.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/export.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
