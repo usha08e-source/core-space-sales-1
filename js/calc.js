@@ -117,22 +117,40 @@ const Calc = {
     pendingShare = this.round(pendingShare);
     const balanceDue = this.round(collectedShare - paidOut);
 
-    // Calculate net loans separated into Company Loans vs Personal Partner Loans
-    let loansLent = 0;
-    let personalLoansBorrowed = 0;
+    // Calculate net loans with automatic pairwise settlement (مقاصة تلقائية بين كل شريكين)
+    const pairNet = {}; // pairNet[otherPartnerId] > 0 means other owes partnerId; < 0 means partnerId owes other
     let companyLoansBorrowed = 0;
+
     (loansList || []).forEach((loan) => {
       const isCompanyLoan = (loan.lender_shares || []).some((ls) => ls.partnerId === 'company');
-      if (loan.borrower_id === partnerId) {
-        if (isCompanyLoan) companyLoansBorrowed += Number(loan.amount) || 0;
-        else personalLoansBorrowed += Number(loan.amount) || 0;
+      if (isCompanyLoan) {
+        if (loan.borrower_id === partnerId) {
+          companyLoansBorrowed += Number(loan.amount) || 0;
+        }
+        return;
       }
+
+      // Personal partner-to-partner loan
       (loan.lender_shares || []).forEach((ls) => {
-        if (ls.partnerId === partnerId) {
-          loansLent += Number(ls.amount) || 0;
+        const lenderId = ls.partnerId;
+        const amt = Number(ls.amount) || 0;
+        if (!lenderId || amt <= 0) return;
+
+        if (lenderId === partnerId && loan.borrower_id !== partnerId) {
+          pairNet[loan.borrower_id] = (pairNet[loan.borrower_id] || 0) + amt;
+        } else if (loan.borrower_id === partnerId && lenderId !== partnerId) {
+          pairNet[lenderId] = (pairNet[lenderId] || 0) - amt;
         }
       });
     });
+
+    let loansLent = 0;
+    let personalLoansBorrowed = 0;
+    Object.values(pairNet).forEach((netAmt) => {
+      if (netAmt > 0.01) loansLent += netAmt;
+      else if (netAmt < -0.01) personalLoansBorrowed += Math.abs(netAmt);
+    });
+
     loansLent = this.round(loansLent);
     personalLoansBorrowed = this.round(personalLoansBorrowed);
     companyLoansBorrowed = this.round(companyLoansBorrowed);
