@@ -1573,9 +1573,17 @@ const App = {
               <strong class="text-sm font-black">-${Calc.formatEGP(totalOwed)}</strong>
             </div>
           </div>
-          <div class="flex justify-between text-[10px] text-stone-500 font-semibold mt-2 px-1">
-            <span>سلف أشخاص: ${Calc.formatEGP(stmt.personalLoansBorrowed)}</span>
-            <span>سلف شركة: ${Calc.formatEGP(stmt.companyLoansBorrowed)}</span>
+          <div class="mt-2.5 pt-2.5 border-t border-stone-200/80 dark:border-stone-800 space-y-1.5 text-[11px]">
+            ${Store.state.partners.filter((op) => op.id !== p.id).map((op) => {
+              const netVal = Calc.round((stmt.pairNet && stmt.pairNet[op.id]) || 0);
+              if (netVal > 0.01) {
+                return `<div class="flex justify-between items-center px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold"><span>🟢 ليه عند ${op.name}:</span><span class="font-black">${Calc.formatEGP(netVal)}</span></div>`;
+              } else if (netVal < -0.01) {
+                return `<div class="flex justify-between items-center px-2 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 font-bold"><span>🔴 عليه لـ ${op.name}:</span><span class="font-black">${Calc.formatEGP(Math.abs(netVal))}</span></div>`;
+              }
+              return `<div class="flex justify-between items-center px-2 py-0.5 text-stone-400 font-semibold"><span>⚪️ ${op.name}:</span><span>خالص (0 ج.م)</span></div>`;
+            }).join('')}
+            ${stmt.companyLoansBorrowed > 0 ? `<div class="flex justify-between items-center px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold"><span>🏦 عليه للشركة:</span><span class="font-black">${Calc.formatEGP(stmt.companyLoansBorrowed)}</span></div>` : ''}
           </div>
         </div>`;
     }).join('');
