@@ -239,10 +239,10 @@ const App = {
               <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-[#1E1412]/50"><span class="text-stone-500 block">إجمالي الحصة:</span><span class="font-extrabold text-sm block mt-0.5">${Calc.formatEGP(stmt.totalEntitled)}</span></div>
               <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><span class="block opacity-80">المحصل كاش:</span><span class="font-extrabold text-sm block mt-0.5">${Calc.formatEGP(stmt.collectedShare)}</span></div>
               <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400"><span class="block opacity-80">المعلق:</span><span class="font-extrabold text-sm block mt-0.5">${Calc.formatEGP(stmt.pendingShare)}</span></div>
-              <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-400"><span class="block opacity-80">أرباح مستلمة (توزيعات):</span><span class="font-extrabold text-sm block mt-0.5">${Calc.formatEGP(stmt.paidOut)}</span></div>
+              <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-400"><span class="block opacity-80">توزيعات من الشركة:</span><span class="font-extrabold text-sm block mt-0.5">${Calc.formatEGP(stmt.paidOut)}</span></div>
             </div>
             <div class="mt-3 pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between">
-              <div><span class="text-xs font-bold text-stone-500 block">الرصيد المتاح للصرف:</span><span class="text-lg font-black text-[#3EC1C9] block">${Calc.formatEGP(stmt.balanceDue)}</span></div>
+              <div><span class="text-xs font-bold text-stone-500 block">إجمالي الأرباح المستلمة ✅:</span><span class="text-lg font-black text-emerald-600 dark:text-emerald-400 block">${Calc.formatEGP(stmt.totalReceived)}</span></div>
               <button onclick="App.openPartnerStatement('${partner.id}')" class="btn-outline text-xs py-1.5 px-3 rounded-xl">💼 كشف الحساب</button>
             </div>
           </div>`;
@@ -1444,7 +1444,7 @@ const App = {
     if (compLoansEl) {
       compLoansEl.textContent = Calc.formatEGP(stmt.companyLoansBorrowed);
     }
-    document.getElementById('stmtBalanceDue').textContent = Calc.formatEGP(stmt.balanceDue);
+    document.getElementById('stmtBalanceDue').textContent = Calc.formatEGP(stmt.totalReceived);
     document.getElementById('stmtPendingShare').textContent = Calc.formatEGP(stmt.pendingShare);
     const tbody = document.getElementById('stmtSalesTableBody');
     if (tbody) tbody.innerHTML = stmt.sales.length === 0 ? `<tr><td colspan="7" class="p-8 text-center text-stone-400">لا توجد عمليات</td></tr>` : stmt.sales.map((s, idx) => `<tr class="border-b border-stone-100 dark:border-stone-800 text-xs"><td class="p-3">${idx + 1}</td><td class="p-3">${s.date}</td><td class="p-3 font-black">${s.property}</td><td class="p-3 text-center">${s.percentage}%</td><td class="p-3 font-black text-[#C8553D]">${Calc.formatEGP(s.partnerShare)}</td><td class="p-3 font-black text-emerald-600">${Calc.formatEGP(s.collectedShare)}</td><td class="p-3 font-black text-amber-600">${Calc.formatEGP(s.pendingShare)}</td></tr>`).join('');

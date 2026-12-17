@@ -173,6 +173,7 @@ const Calc = {
       netPersonalLoans,
       netLoans,
       pairNet,
+      totalReceived: this.round(collectedShare + paidOut),
       sales: partnerSales.sort((a, b) => new Date(b.date) - new Date(a.date)),
       settlements: partnerSettlements.sort(
         (a, b) => new Date(b.settlement_date || b.date) - new Date(a.settlement_date || a.date)
