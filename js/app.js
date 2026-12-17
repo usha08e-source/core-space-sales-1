@@ -293,6 +293,9 @@ const App = {
         const dt = document.getElementById('compLoanDate');
         if (dt && !dt.value) dt.value = todayStr;
         this.renderCompanyLoanInputs();
+      } else if (type === 'expense') {
+        const catEl = document.getElementById('dailyExpCategory');
+        if (catEl) this.onDailyExpCategoryChange(catEl.value);
       }
     }
   },
@@ -594,22 +597,23 @@ const App = {
   },
 
   onDailyExpCategoryChange(cat) {
+    const titleWrap = document.getElementById('dailyExpTitleWrap');
     const titleInput = document.getElementById('dailyExpTitle');
     const titleLabel = document.getElementById('dailyExpTitleLabel');
     const subsBox = document.getElementById('dailyExpSubsBox');
+    const needsTitle = (cat === 'other' || cat === 'subscriptions');
     if (subsBox) subsBox.classList.toggle('hidden', cat !== 'subscriptions');
     if (cat === 'subscriptions') this.renderSubscriptionChips();
+    if (titleWrap) titleWrap.classList.toggle('hidden', !needsTitle);
+    if (titleInput) {
+      titleInput.required = needsTitle;
+      if (!needsTitle) titleInput.value = '';
+    }
     if (!titleInput || !titleLabel) return;
-    if (cat === 'ads') {
-      titleLabel.innerHTML = 'اسم الحملة / المنصة <span class="text-rose-500">*</span>';
-      titleInput.placeholder = 'مثال: إعلان ممول فيسبوك شقة التجمع';
-    } else if (cat === 'transportation') {
-      titleLabel.innerHTML = 'تفاصيل المواصلات / المشوار <span class="text-rose-500">*</span>';
-      titleInput.placeholder = 'مثال: أوبر / بنزين معاينة الشيخ زايد';
-    } else if (cat === 'subscriptions') {
+    if (cat === 'subscriptions') {
       titleLabel.innerHTML = 'اسم الاشتراك <span class="text-rose-500">*</span>';
       titleInput.placeholder = 'اختر من فوق أو اكتب اسم الاشتراك';
-    } else {
+    } else if (cat === 'other') {
       titleLabel.innerHTML = 'اسم المصروف (بتاعة إيه؟) <span class="text-rose-500">*</span>';
       titleInput.placeholder = 'اكتب المصروف ده بتاع إيه (ضيافة، طباعة، باقة نت...)';
     }
@@ -686,10 +690,19 @@ const App = {
     const noteEl = document.getElementById('dailyExpNote');
     const amount = Calc.parseNumber(amtEl?.value);
     if (amount <= 0) { this.showToast('⚠️ يرجى إدخال قيمة المصروف', 'warning'); return; }
+    const cat = catEl.value;
+    const catLabels = { ads: 'مصاريف إعلانية', transportation: 'مصاريف مواصلات', subscriptions: 'اشتراكات', other: 'مصاريف أخرى' };
+    const needsTitle = (cat === 'other' || cat === 'subscriptions');
+    const typedTitle = titleEl?.value.trim() || '';
+    if (needsTitle && !typedTitle) {
+      this.showToast('⚠️ يرجى كتابة اسم المصروف أو الاشتراك', 'warning');
+      return;
+    }
+    const finalTitle = needsTitle ? typedTitle : (catLabels[cat] || 'مصروف');
     Store.addDailyExpense({
       expense_date: dateEl.value,
-      category: catEl.value,
-      title: titleEl.value.trim(),
+      category: cat,
+      title: finalTitle,
       amount,
       note: noteEl.value.trim()
     });
